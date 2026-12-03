@@ -36,3 +36,12 @@ page.html 主站 · tone-game.html 变调实验室 · kg-mindmap-viewer.html 知
 - 全站无依赖内联实现：`<style id="cardnav-css">` + `<script id="cardnav-js">`，对外 `CardNav.build/show/hide`。
 - 与源实现的关键差异：本站滚动发生在 `#cardPage` 容器（body overflow:hidden），所以监听容器、判定线 15%、点击用显式 scrollTo。
 - 详细实现、坑与验收记录见 `docs-侧边章节导航实现说明.md`。
+
+## 八、「我的」页 / 主题 / 本地问答（2026-12-03 第二轮）
+- 顶栏：去掉「当前用户 / 本机同学 / 学生」，右上角改成「我的」按钮；左上「语」改成你给的两张标志图（浅色图给浅色模式、深色图给深色模式，已抠成透明并内嵌为 WebP，无外部依赖）。小语同学在对话里的头像也用同一套标志。
+- 「我的」页：入口卡片（复习诊断 / 我的画像 / 知识点背诵 / 知识图谱）+ 设置（外观三档、数据导出导入、AI 接口状态）。tab 栏相应去掉「我的画像」「复习诊断」，改从这里进。
+- 设置 → 外观：浅色 / 深色 / 跟随系统。存 localStorage 键 xiaoyu_theme，页面 head 里先套用避免闪白；选「跟随系统」时监听系统深浅色变化。深色把宣纸底换墨底（#14120E），朱砂提亮到 #B04B43 / 文字用 #D88076 保证对比度。变调实验室页共用同一个键。
+- 角色：删掉学生/教师区分（identity.role、applyRoleUI、系统提示里的「当前登录用户/身份」段、问候语分支）。本机单用户，无学号班级概念。
+- 学伴不接 API 也能用：AI_CONFIG.baseUrl 为空时，ask() 走 localReply()，用站内 KP_DATA 做关键词检索（retrieve），按「①先给方向 ②抓要点 ③完整表述 + 易错」三段作答，并标「依据：本地知识库 · 知识点ID」。问「学习画像/正确率/错题」时直接读本机统计。接口报了错也会自动回落到本地知识库。
+- 图片素材：assets/mark-light.png|webp、assets/mark-dark.png|webp（源图 870×870，按背景色做亮度键控抠透明，裁到 320×200）。页面里内嵌的是 WebP base64。
+- 验收：design-taste app 模式 mePage 0 FAIL/4 WARN、深色知识点背诵页 0 FAIL/5 WARN；控制台 0 报错；33 节导航在深色下正常。

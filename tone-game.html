@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>普通话变调实验室 · 现代汉语（1）</title>
+<script>/* 主题引导：与主站共用 xiaoyu_theme */ 
+(function(){try{var v=localStorage.getItem('xiaoyu_theme')||'system';var d=v==='dark'||(v==='system'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();
+</script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
@@ -268,6 +271,15 @@ td b{color:var(--seal) !important}
 .bar-fill{border-radius:2px !important}
 .bar-fill.good{background:var(--bamboo) !important}.bar-fill.mid{background:var(--gold) !important}.bar-fill.bad{background:var(--seal) !important}
 ::selection{background:rgba(157,41,51,.18)}
+</style>
+
+<style id="dark-theme">
+html[data-theme="dark"]{
+  --bg:#14120E;--panel:#1C1A16;--panel2:#242019;--ink:#EDE5D6;--muted:#A2988A;
+  --line:rgba(237,229,214,.16);--seal:#C05A50;--seal-d:#D07066;
+  --dai:#7FA3B0;--bamboo:#8FAE80;--ochre:#C08464;--gold:#D9B45E;
+}
+html[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
 </style>
 </head>
 <body>
