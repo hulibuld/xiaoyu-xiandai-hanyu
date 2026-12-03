@@ -57,3 +57,8 @@ page.html 主站 · tone-game.html 变调实验室 · kg-mindmap-viewer.html 知
 - Anthropic 分支：POST {base}/v1/messages，头带 x-api-key / anthropic-version / anthropic-dangerous-direct-browser-access，流式读 content_block_delta；非流式 JSON 也能解析；报错取 error.message。
 - 页脚（常驻，不随页面滚动消失，别删）：© 2026 小语同学 + GitHub @hulibuld（github.com/hulibuld）+ 爱发电 @hulibuld（afdian.com/a/hulibuld）+ 抖音 @hulibuld。主站放在 #appView 末尾的 flex 子元素；变调实验室 .app 网格末行；图谱页 #app 末尾。爱发电链接按同名拼的，账号不同只改这一处。
 - 聊天页滚动修复：.chat 补 min-height:0（父容器裁切时才滚得动）；body 用 100dvh（iOS 地址栏）；qbar 加安全区内边距。实测 390×844 输入框 bottom 762 ≤ 844，消息区 scrollHeight 2100 > client 438 且可滚。
+
+## 十一、页脚账号（2026-12-03 定稿）
+- 页脚四项：GitHub @hulibuld（https://github.com/hulibuld）、爱发电 @hulibuld（https://afdian.com/a/hulibuld）、抖音「金戈寄渔舟」（https://www.douyin.com/user/MS4wLjABAAAAcxt-iWc4_r1SLaA2lOYCxwkUvbuUJPQWtYqMRlTMrGry1fCiGXh9r7W5HMWy4rsm?from_tab_name=main）、邮箱 634364136@qq.com（mailto）。
+- 三页同款（主站 #appView 末行、变调实验室 .app 末行、图谱 #app 末尾）；≤420px 自动压到 10.5px / 间距 10px，手机上占 2～3 行。
+- 待确认：爱发电链接按同名拼的，若真实 ID 不同只改 .site-foot 里那一处。
