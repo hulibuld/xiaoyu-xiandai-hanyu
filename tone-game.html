@@ -274,12 +274,56 @@ td b{color:var(--seal) !important}
 </style>
 
 <style id="dark-theme">
+:root{
+  --tg-grid:#eef2f7;--tg-axis:#e2e8f0;--tg-tick:#cbd5e1;
+  --tg-curve:#2563eb;--tg-label:#5E5647;--tg-label2:#334155;--tg-dot:#ffffff;
+}
 html[data-theme="dark"]{
-  --bg:#14120E;--panel:#1C1A16;--panel2:#242019;--ink:#EDE5D6;--muted:#A2988A;
-  --line:rgba(237,229,214,.16);--seal:#C05A50;--seal-d:#D07066;
+  --bg:#14120E;--panel:#1C1A16;--panel2:#242019;--ink:#EDE5D6;--muted:#AEA391;
+  --line:rgba(237,229,214,.16);--seal:#B04B43;--seal-d:#C05A50;
   --dai:#7FA3B0;--bamboo:#8FAE80;--ochre:#C08464;--gold:#D9B45E;
+  --tg-grid:rgba(237,229,214,.10);--tg-axis:rgba(237,229,214,.20);--tg-tick:rgba(237,229,214,.32);
+  --tg-curve:#D88076;--tg-label:#AEA391;--tg-label2:#D6CCB9;--tg-dot:#1C1A16;
 }
 html[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
+html[data-theme="dark"] .mode-switch{background:rgba(237,229,214,.08) !important}
+html[data-theme="dark"] .legend .l-base{border-color:#8C8272 !important}
+html[data-theme="dark"] .syl .b,html[data-theme="dark"] .syl .arrow{color:#B4A996 !important}
+html[data-theme="dark"] .fb.good{color:#BCD3AD !important}
+html[data-theme="dark"] .fb.warn{color:#E4C682 !important}
+html[data-theme="dark"] .fb.bad{color:#E9A196 !important}
+html[data-theme="dark"] .panel::-webkit-scrollbar-thumb{background:rgba(237,229,214,.22)}
+@media (max-width:900px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100vh;padding:10px;gap:10px;grid-template-rows:auto auto auto}
+  .topbar{flex-wrap:wrap;gap:8px;padding:10px 12px;border-radius:6px}
+  .brand{flex-wrap:wrap;gap:4px 10px}
+  .brand h1{font-size:16px}
+  .brand .sub{font-size:12px;line-height:1.5}
+  .topbar .hint{font-size:12px;padding:5px 11px;border-radius:3px}
+  .workspace{grid-template-columns:minmax(0,1fr);gap:10px;min-height:0}
+  .app{min-width:0}
+  .panel{padding:12px;border-radius:6px;overflow:visible;min-width:0}
+  .phrase-list,.stat-cards,.struct-grid{min-width:0}
+  .phrase-btn{min-width:0}
+  .modal table{display:block;overflow-x:auto;white-space:nowrap}
+  svg,img{max-width:100%}
+  .stat-cards{grid-template-columns:1fr 1fr;gap:8px}
+  .stat-card{padding:12px 12px}
+  .stat-card .value{font-size:22px}
+  .modal{width:100%;padding:18px 14px;border-radius:8px;max-height:88vh}
+  table{font-size:12px}
+  th,td{padding:7px 8px}
+  .bottombar{border-radius:6px;flex-wrap:wrap;justify-content:center;gap:8px;padding:10px 12px;height:auto}
+  .bottombar .spacer{display:none}
+  .bottombar .btn{flex:1 1 auto;min-width:0;padding:8px 10px;font-size:12.5px}
+  .bottombar .note{flex:1 1 100%;text-align:center;font-size:11px;line-height:1.5}
+}
+@media (max-width:480px){
+  .stat-cards{grid-template-columns:1fr}
+  .brand .sub{display:none}
+  .topbar .hint{font-size:11.5px}
+}
 </style>
 </head>
 <body>
@@ -665,6 +709,7 @@ function polyline(points, xs, xe) {
 
 function renderChart(phrase, actualValues, hideActual) {
   const svg = document.getElementById("chart");
+  const V = (n, f) => { const v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v || f; };
   const n = phrase.tones.length;
   const { x0, w, yTop, yBot } = CHART;
   const slot = w / n;
@@ -672,25 +717,25 @@ function renderChart(phrase, actualValues, hideActual) {
 
   for (let lv = 5; lv >= 1; lv--) {
     const y = yOf(lv);
-    s += `<line x1="${x0}" y1="${y}" x2="${x0 + w}" y2="${y}" stroke="#eef2f7" stroke-width="1.5"/>`;
+    s += `<line x1="${x0}" y1="${y}" x2="${x0 + w}" y2="${y}" stroke="${V('--tg-grid','#eef2f7')}" stroke-width="1.5"/>`;
     s += `<text x="${x0 - 20}" y="${y + 5}" text-anchor="middle" font-size="13"
-            font-weight="600" fill="#5E5647">${lv}</text>`;
+            font-weight="600" fill="${V('--tg-label','#5E5647')}">${lv}</text>`;
   }
-  s += `<line x1="${x0}" y1="${yBot}" x2="${x0 + w}" y2="${yBot}" stroke="#e2e8f0" stroke-width="1.5"/>`;
-  s += `<line x1="${x0}" y1="${yTop}" x2="${x0}" y2="${yBot}" stroke="#e2e8f0" stroke-width="1.5"/>`;
-  s += `<text x="${x0 - 44}" y="${yTop + 4}" font-size="12" fill="#5E5647" font-weight="600">音高</text>`;
+  s += `<line x1="${x0}" y1="${yBot}" x2="${x0 + w}" y2="${yBot}" stroke="${V('--tg-axis','#e2e8f0')}" stroke-width="1.5"/>`;
+  s += `<line x1="${x0}" y1="${yTop}" x2="${x0}" y2="${yBot}" stroke="${V('--tg-axis','#e2e8f0')}" stroke-width="1.5"/>`;
+  s += `<text x="${x0 - 44}" y="${yTop + 4}" font-size="12" fill="${V('--tg-label','#5E5647')}" font-weight="600">音高</text>`;
 
   for (let i = 1; i < n; i++) {
     const x = x0 + i * slot;
     s += `<line x1="${x}" y1="${yTop}" x2="${x}" y2="${yBot}"
-            stroke="#eef2f7" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+            stroke="${V('--tg-grid','#eef2f7')}" stroke-width="1.5" stroke-dasharray="5 5"/>`;
   }
 
   for (let i = 0; i < n; i++) {
     const xs = x0 + i * slot + slot * 0.16;
     const xe = x0 + (i + 1) * slot - slot * 0.16;
     const pts = tonePoints(BASE_VALUE[phrase.tones[i]]);
-    s += `<path d="${polyline(pts, xs, xe)}" fill="none" stroke="#cbd5e1"
+    s += `<path d="${polyline(pts, xs, xe)}" fill="none" stroke="${V('--tg-tick','#cbd5e1')}"
             stroke-width="3.5" stroke-dasharray="8 7" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
 
@@ -701,23 +746,23 @@ function renderChart(phrase, actualValues, hideActual) {
       const pts = tonePoints(actualValues[i]);
       const d = polyline(pts, xs, xe);
 
-      s += `<path d="${d}" fill="none" stroke="#2563eb" stroke-width="4.5"
+      s += `<path d="${d}" fill="none" stroke="${V('--tg-curve','#2563eb')}" stroke-width="4.5"
               stroke-linecap="round" stroke-linejoin="round"/>`;
 
       const xArr = pts.length === 2 ? [xs, xe] : [xs, (xs + xe) / 2, xe];
       pts.forEach((p, k) => {
         const isEnd = (k === pts.length - 1);
         s += `<circle cx="${xArr[k].toFixed(1)}" cy="${yOf(p).toFixed(1)}" r="${isEnd ? 5.5 : 4}"
-                fill="#fff" stroke="#2563eb" stroke-width="2.5"/>`;
+                fill="${V('--tg-dot','#ffffff')}" stroke="${V('--tg-curve','#2563eb')}" stroke-width="2.5"/>`;
       });
     }
   } else {
     s += `<text x="${x0 + w / 2}" y="${yBot + 30}" text-anchor="middle"
-            font-size="13" fill="#cbd5e1">单字模式：仅显示本调，切回「语流模式」观察实际读音</text>`;
+            font-size="13" fill="${V('--tg-tick','#cbd5e1')}">单字模式：仅显示本调，切回「语流模式」观察实际读音</text>`;
   }
 
   const title = phrase.chars.join("　");
-  s += `<text x="${x0}" y="${yTop - 16}" font-size="15" font-weight="700" fill="#334155"
+  s += `<text x="${x0}" y="${yTop - 16}" font-size="15" font-weight="700" fill="${V('--tg-label2','#334155')}"
           letter-spacing="1">${title}</text>`;
 
   svg.innerHTML = s;
@@ -1205,6 +1250,23 @@ document.getElementById("btnSubmit").addEventListener("click", submit);
 })();
 </script>
 
+<script>/* 外观变化时重绘图表 */
+(function(){
+  function redraw(){ try{ if(typeof renderAll==='function') renderAll(); }catch(e){} }
+  try{ var m=window.matchMedia('(prefers-color-scheme: dark)');
+    if(m&&m.addEventListener) m.addEventListener('change',function(){ if((localStorage.getItem('xiaoyu_theme')||'system')==='system') redraw(); });
+  }catch(e){}
+  window.addEventListener('storage',function(e){ if(e.key==='xiaoyu_theme') redraw(); });
+  /* 父页面（主站）切换外观时直接下发主题：内嵌 iframe 不会自动重读 localStorage */
+  window.addEventListener('message',function(e){
+    var d=e.data;
+    if(!d||d.__from!=='xiaoyu-theme') return;
+    document.documentElement.setAttribute('data-theme', d.theme==='dark'?'dark':'light');
+    redraw();
+  });
+  window.__tgRedraw=redraw;
+})();
+</script>
 <!-- ===== 小语同学平台桥接：上报练习数据、接收身份 ===== -->
 <script>
 (function(){

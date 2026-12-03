@@ -45,3 +45,9 @@ page.html 主站 · tone-game.html 变调实验室 · kg-mindmap-viewer.html 知
 - 学伴不接 API 也能用：AI_CONFIG.baseUrl 为空时，ask() 走 localReply()，用站内 KP_DATA 做关键词检索（retrieve），按「①先给方向 ②抓要点 ③完整表述 + 易错」三段作答，并标「依据：本地知识库 · 知识点ID」。问「学习画像/正确率/错题」时直接读本机统计。接口报了错也会自动回落到本地知识库。
 - 图片素材：assets/mark-light.png|webp、assets/mark-dark.png|webp（源图 870×870，按背景色做亮度键控抠透明，裁到 320×200）。页面里内嵌的是 WebP base64。
 - 验收：design-taste app 模式 mePage 0 FAIL/4 WARN、深色知识点背诵页 0 FAIL/5 WARN；控制台 0 报错；33 节导航在深色下正常。
+
+## 九、主题不同步与移动端（2026-12-03 第三轮）
+- 变调实验室「颜色与主题相反」的真因：主站把它放在 #gameFrame iframe 里，iframe 只在页面加载时读一次 localStorage；之后再切外观，iframe 不会重读，于是停在旧主题（看起来就是反的）。修法：主站切换外观时向 iframe postMessage({__from:'xiaoyu-theme',theme})，并在 iframe load 时补推一次；实验页收到后设 data-theme 并重绘图表。图表里的网格/坐标/曲线/圆点颜色改成 CSS 变量 --tg-*（浅色=原蓝色系，深色=墨底朱砂）。
+- 移动端：新增 responsive-css（≤820 / ≤420）。tab 改换行（原横向滚动会切字贴边）；聊天页改弹性高度，替掉 calc(100vh-190px)；聊天加空态卡（四件事 + 标志水印），提问后自动收起；设置分段、卡片、表格、选项、输入框全部单列化。
+- 变调实验室：≤900 单列堆叠、底栏按钮换行、表格横向滚动、workspace 用 minmax(0,1fr) 防止 min-content 把布局撑到 631px（原来手机会整页缩小）。kg 图谱页：header/toolbar 换行、main 纵向堆叠、aside 100% 高 44vh、图例内收；分段控件选中态改浅字提高对比。
+- 验收（design-taste app 模式，390/768 两档）：page / mePage / tone-game / kg 均 0 FAIL；手机 390/320 实测三页 docOX=0（无横向溢出），聊天输入框 bottom 820 ≤ 844 可见。
