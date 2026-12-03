@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>普通话变调实验室 · 现代汉语（1）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    background: #eef2f7;
+    color: #1e293b;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    height: 100vh;
+    display: grid;
+    grid-template-rows: 58px minmax(0, 1fr) 60px;
+    gap: 12px;
+    padding: 12px;
+    max-width: 1780px;
+    margin: 0 auto;
+  }
+
+  /* ---------- 顶栏 ---------- */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fff; border-radius: 12px; padding: 0 22px;
+    box-shadow: 0 1px 3px rgba(15,23,42,.07);
+  }
+  .brand { display: flex; align-items: baseline; gap: 14px; }
+  .brand h1 { font-size: 19px; font-weight: 700; letter-spacing: .5px; }
+  .brand .sub { font-size: 13px; color: #5E5647; }
+  .topbar .hint {
+    font-size: 13px; color: #2563eb; background: #eff6ff;
+    padding: 7px 16px; border-radius: 999px; font-weight: 600;
+    letter-spacing: .5px;
+  }
+
+  /* ---------- 工作区 ---------- */
+  .workspace {
+    display: grid;
+    grid-template-columns: 252px minmax(0,1fr) 336px;
+    gap: 12px; min-height: 0;
+  }
+  .panel {
+    background: #fff; border-radius: 12px; padding: 16px;
+    box-shadow: 0 1px 3px rgba(15,23,42,.07);
+    overflow-y: auto; min-height: 0;
+  }
+  .panel::-webkit-scrollbar { width: 6px; }
+  .panel::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  .panel h2 {
+    font-size: 12px; font-weight: 700; color: #5E5647;
+    letter-spacing: 1.5px; margin-bottom: 10px;
+  }
+  .panel h2:not(:first-child) { margin-top: 20px; }
+
+  /* ---------- 语料选择 ---------- */
+  .phrase-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .phrase-btn {
+    border: 1.5px solid #e2e8f0; background: #fff; border-radius: 9px;
+    padding: 9px 4px; cursor: pointer; font-family: inherit;
+    transition: all .15s ease; text-align: center;
+  }
+  .phrase-btn:hover { border-color: #93c5fd; background: #f8fbff; }
+  .phrase-btn.active { border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 3px rgba(37,99,235,.08); }
+  .phrase-btn .c { display: block; font-size: 15px; font-weight: 600; color: #1e293b; letter-spacing: .5px; }
+  .phrase-btn .p { display: block; font-size: 11px; color: #5E5647; margin-top: 2px; }
+  .phrase-btn.span-2 { grid-column: span 2; }
+
+  /* ---------- 结构判断 ---------- */
+  .struct-box { display: grid; gap: 8px; }
+  .struct-btn {
+    border: 1.5px solid #e2e8f0; background: #fff; border-radius: 9px;
+    padding: 10px 12px; cursor: pointer; font-family: inherit; font-size: 13px;
+    text-align: left; transition: all .15s ease; color: #334155; line-height: 1.4;
+  }
+  .struct-btn:hover { border-color: #93c5fd; }
+  .struct-btn.active { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+  .struct-btn small { display: block; color: #5E5647; font-weight: 400; font-size: 11px; margin-top: 2px; }
+  .struct-empty { font-size: 12.5px; color: #5E5647; line-height: 1.7; padding: 4px 2px; }
+
+  /* ---------- 模式切换 ---------- */
+  .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #f1f5f9; padding: 5px; border-radius: 10px; }
+  .mode-switch button {
+    border: none; background: transparent; border-radius: 7px; padding: 9px 0;
+    font-family: inherit; font-size: 13px; font-weight: 600; color: #5E5647;
+    cursor: pointer; transition: all .15s ease;
+  }
+  .mode-switch button.active { background: #fff; color: #2563eb; box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+
+  /* ---------- 中央图表 ---------- */
+  .center { display: flex; flex-direction: column; padding: 16px 20px 12px; }
+  .chart-head { display: flex; justify-content: space-between; align-items: center; }
+  .chart-head h2 { margin: 0; }
+  .legend { display: flex; gap: 18px; font-size: 12px; color: #5E5647; align-items: center; }
+  .legend span { display: flex; align-items: center; gap: 7px; }
+  .legend i { display: inline-block; width: 22px; border-top: 3px solid; }
+  .legend .l-base { border-top-style: dashed; border-color: #cbd5e1; }
+  .legend .l-sandhi { border-color: #2563eb; }
+
+  #chart { width: 100%; flex: 1; min-height: 0; display: block; }
+
+  .chart-foot {
+    display: flex; justify-content: center; gap: 6px; padding-top: 8px;
+    flex-wrap: wrap; border-top: 1px dashed #e2e8f0; margin-top: 6px; padding-bottom: 2px;
+  }
+  .syl {
+    min-width: 58px; text-align: center; background: #f8fafc;
+    border: 1px solid #e2e8f0; border-radius: 10px; padding: 5px 7px;
+    transition: all .2s ease;
+  }
+  .syl .syl-char { font-size: 14px; font-weight: 700; letter-spacing: 1px; }
+  .syl .syl-py { font-size: 10px; color: #5E5647; margin-top: 1px; }
+  .syl .syl-val { font-size: 11px; margin-top: 2px; font-variant-numeric: tabular-nums; letter-spacing: .3px; }
+  .syl .b { color: #5E5647; }
+  .syl .arrow { color: #cbd5e1; margin: 0 2px; font-size: 10px; }
+  .syl .a { color: #2563eb; font-weight: 800; }
+
+  /* ---------- 右侧判断区 ---------- */
+  .pred-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 11px; background: #f8fafc; border-radius: 9px;
+    margin-bottom: 7px; border: 1px solid transparent; transition: all .2s;
+  }
+  .pred-item .name { font-size: 13.5px; font-weight: 700; letter-spacing: .5px; }
+  .pred-item .name em { font-style: normal; font-weight: 400; color: #5E5647; font-size: 11.5px; margin-left: 5px; }
+  .pred-item .base { font-size: 10.5px; color: #5E5647; margin-top: 1px; }
+  .pred-item select {
+    font-family: inherit; font-size: 13px; font-weight: 700; color: #2563eb;
+    border: 1.5px solid #dbeafe; background: #fff; border-radius: 8px;
+    padding: 5px 7px; cursor: pointer; outline: none; min-width: 70px;
+    text-align: center; font-variant-numeric: tabular-nums;
+  }
+  .pred-item select:focus { border-color: #2563eb; }
+  .pred-item.ok { background: #ecfdf5; border-color: #a7f3d0; }
+  .pred-item.bad { background: #fef2f2; border-color: #fecaca; }
+  .pred-item.reveal { background: #f8fafc; border-color: #e2e8f0; }
+
+  .btn {
+    border: 1.5px solid #e2e8f0; background: #fff; color: #334155;
+    border-radius: 9px; padding: 9px 18px; font-size: 14px; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: all .15s ease; white-space: nowrap;
+  }
+  .btn:hover { border-color: #93c5fd; color: #2563eb; background: #f8fbff; }
+  .btn.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .btn.primary:hover { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.wide { width: 100%; padding: 12px; font-size: 15px; margin-top: 4px; }
+  .btn.small { padding: 6px 12px; font-size: 12.5px; }
+
+  .feedback { margin-top: 12px; display: grid; gap: 8px; }
+  .fb {
+    font-size: 12.5px; line-height: 1.65; padding: 10px 13px; border-radius: 9px;
+    border-left: 4px solid;
+  }
+  .fb.good { background: #ecfdf5; border-color: #10b981; color: #065f46; }
+  .fb.bad  { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+  .fb.warn { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+  .fb.info { background: #eff6ff; border-color: #2563eb; color: #1e40af; }
+  .fb b { font-weight: 800; }
+
+  /* ---------- 底栏 ---------- */
+  .bottombar {
+    display: flex; align-items: center; gap: 10px;
+    background: #fff; border-radius: 12px; padding: 0 20px;
+    box-shadow: 0 1px 3px rgba(15,23,42,.07);
+  }
+  .bottombar .spacer { flex: 1; }
+  .bottombar .note { font-size: 11.5px; color: #5E5647; letter-spacing: .3px; }
+
+  /* ---------- 弹层 ---------- */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(15,23,42,.45);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100; padding: 30px; backdrop-filter: blur(2px);
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 16px; padding: 26px 30px;
+    width: min(920px, 100%); max-height: 82vh; overflow-y: auto;
+    box-shadow: 0 24px 60px rgba(15,23,42,.28);
+  }
+  .modal h3 { font-size: 18px; margin-bottom: 6px; letter-spacing: .5px; }
+  .modal .sub { font-size: 13px; color: #5E5647; margin-bottom: 18px; line-height: 1.6; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+  th { background: #f8fafc; font-size: 12px; color: #5E5647; letter-spacing: .5px; font-weight: 700; }
+  td b { color: #2563eb; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  .modal .foot { margin-top: 18px; display: flex; justify-content: flex-end; gap: 10px; }
+  .modal .tip { font-size: 12px; color: #5E5647; margin-top: 14px; line-height: 1.7; }
+
+  /* ---------- 统计卡片 ---------- */
+  .stat-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card {
+    background: #f8fafc; border-radius: 12px; padding: 16px 18px;
+    border: 1px solid #e2e8f0;
+  }
+  .stat-card .label { font-size: 12px; color: #5E5647; letter-spacing: .5px; }
+  .stat-card .value { font-size: 26px; font-weight: 800; color: #1e293b; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat-card .value.green { color: #10b981; }
+  .stat-card .value.blue { color: #2563eb; }
+  .stat-card .value.red { color: #ef4444; }
+
+  .bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .bar-bg { flex: 1; height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width .4s ease; }
+  .bar-fill.good { background: #10b981; }
+  .bar-fill.mid { background: #f59e0b; }
+  .bar-fill.bad { background: #ef4444; }
+  .bar-text { font-size: 12px; font-weight: 700; color: #5E5647; min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .empty-stats { text-align: center; padding: 40px 0; color: #5E5647; font-size: 14px; line-height: 1.8; }
+
+  @media (max-width: 1180px) {
+    .workspace { grid-template-columns: 210px minmax(0,1fr) 280px; }
+    .phrase-btn .c { font-size: 14px; }
+  }
+</style>
+<style id="ink-theme">
+:root{--bg:#F3EBDD;--panel:#FBF6EC;--panel2:#F7F1E3;--ink:#1C1C1A;--muted:#5E5647;--line:#D8CCB4;--seal:#9D2933;--seal-d:#7A1F27;--dai:#2E4E5A;--bamboo:#5E7A52;--ochre:#8A5A44;--gold:#C79A3A;--serif:"Songti SC","STSong","Source Han Serif SC",serif;--sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;}
+html,body{background:var(--bg) !important;color:var(--ink) !important;font-family:var(--sans) !important}
+.topbar,.panel,.bottombar,.modal{background:var(--panel) !important;border:1px solid var(--line) !important;border-radius:4px !important;box-shadow:none !important}
+.brand h1,.modal h3,.panel h2{font-family:var(--serif)}
+.topbar .hint{background:rgba(157,41,51,.1) !important;color:var(--seal) !important;border-radius:2px !important}
+.brand .sub{color:var(--muted) !important}
+.panel h2{color:var(--muted) !important;letter-spacing:.12em}
+.phrase-btn,.struct-btn{border:1px solid var(--line) !important;background:var(--panel) !important;border-radius:3px !important;color:var(--ink) !important}
+.phrase-btn:hover,.struct-btn:hover{border-color:var(--seal) !important;background:rgba(157,41,51,.05) !important}
+.phrase-btn.active,.struct-btn.active{border-color:var(--seal) !important;background:rgba(157,41,51,.08) !important;box-shadow:none !important;color:var(--seal) !important}
+.phrase-btn .c{color:var(--ink) !important}.phrase-btn .p{color:var(--muted) !important}
+.mode-switch{background:rgba(28,28,26,.06) !important;border-radius:3px !important}
+.mode-switch button{color:var(--muted) !important}
+.mode-switch button.active{background:var(--panel) !important;color:var(--seal) !important;box-shadow:none !important}
+.legend .l-sandhi{border-color:var(--seal) !important}.legend .l-base{border-color:#B8AD97 !important}
+.syl{background:var(--panel2) !important;border:1px solid var(--line) !important;border-radius:3px !important}
+.syl .b,.syl .arrow{color:#9A9077 !important}.syl .a{color:var(--seal) !important}
+.pred-item{background:var(--panel2) !important;border-radius:3px !important;border:1px solid transparent !important}
+.pred-item.ok{background:rgba(94,122,82,.15) !important;border-color:var(--bamboo) !important}
+.pred-item.bad{background:rgba(157,41,51,.1) !important;border-color:var(--seal) !important}
+.pred-item.reveal{background:var(--panel2) !important;border-color:var(--line) !important}
+.pred-item select{color:var(--seal) !important;border:1px solid var(--line) !important;background:var(--panel) !important;border-radius:3px !important}
+.pred-item select:focus{border-color:var(--seal) !important}
+.btn{border:1px solid var(--line) !important;background:var(--panel) !important;color:var(--ink) !important;border-radius:3px !important}
+.btn:hover{border-color:var(--seal) !important;color:var(--seal) !important;background:rgba(157,41,51,.05) !important}
+.btn.primary{background:var(--seal) !important;color:#FBF6EC !important;border-color:var(--seal) !important}
+.btn.primary:hover{background:var(--seal-d) !important;border-color:var(--seal-d) !important;color:#FBF6EC !important}
+.fb{border-radius:3px !important}
+.fb.good{background:rgba(94,122,82,.14) !important;border-color:var(--bamboo) !important;color:#3d5236 !important}
+.fb.bad{background:rgba(157,41,51,.08) !important;border-color:var(--seal) !important;color:var(--seal-d) !important}
+.fb.warn{background:rgba(199,154,58,.16) !important;border-color:var(--gold) !important;color:#7a5a12 !important}
+.fb.info{background:rgba(46,78,90,.1) !important;border-color:var(--dai) !important;color:var(--dai) !important}
+.overlay{background:rgba(28,28,26,.5) !important;backdrop-filter:none !important}
+.modal{box-shadow:0 18px 50px rgba(28,28,26,.3) !important}
+table th{background:rgba(28,28,26,.05) !important;color:var(--muted) !important}
+th,td{border-bottom:1px solid var(--line) !important}
+td b{color:var(--seal) !important}
+.stat-card{background:var(--panel2) !important;border:1px solid var(--line) !important;border-radius:3px !important}
+.stat-card .value{color:var(--ink) !important}
+.stat-card .value.green{color:var(--bamboo) !important}
+.stat-card .value.blue{color:var(--seal) !important}
+.stat-card .value.red{color:var(--seal) !important}
+.bar-bg{background:rgba(28,28,26,.1) !important;border-radius:2px !important}
+.bar-fill{border-radius:2px !important}
+.bar-fill.good{background:var(--bamboo) !important}.bar-fill.mid{background:var(--gold) !important}.bar-fill.bad{background:var(--seal) !important}
+::selection{background:rgba(157,41,51,.18)}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <h1>普通话变调实验室</h1>
+      <span class="sub">《现代汉语（1）》· 语音章 · 声调与语流音变</span>
+    </div>
+    <div class="hint">观察 → 操作 → 预测 → 验证</div>
+  </header>
+
+  <!-- 主工作区 -->
+  <main class="workspace">
+
+    <!-- 左：控制面板 -->
+    <aside class="panel left">
+      <h2>① 选择语料</h2>
+      <div class="phrase-list" id="phraseList"></div>
+
+      <h2>② 结构判断</h2>
+      <div class="struct-box" id="structureBox"></div>
+
+      <h2>③ 观察模式</h2>
+      <div class="mode-switch" id="modeSwitch">
+        <button data-mode="sandhi" class="active">语流模式</button>
+        <button data-mode="base">单字模式</button>
+      </div>
+    </aside>
+
+    <!-- 中：音高曲线 -->
+    <section class="panel center">
+      <div class="chart-head">
+        <h2>音高曲线 · 五度标记法</h2>
+        <div class="legend">
+          <span><i class="l-base"></i>本调</span>
+          <span><i class="l-sandhi"></i>实际读音</span>
+        </div>
+      </div>
+      <svg id="chart" viewBox="0 0 760 380" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="chart-foot" id="chartFoot"></div>
+    </section>
+
+    <!-- 右：判断与反馈 -->
+    <aside class="panel right">
+      <h2>④ 我的判断</h2>
+      <div id="predictArea"></div>
+      <button id="btnSubmit" class="btn primary wide">提交判断</button>
+      <div class="feedback" id="feedback"></div>
+    </aside>
+
+  </main>
+
+  <!-- 底栏 -->
+  <footer class="bottombar">
+    <button id="btnReset" class="btn">↺ 重新实验</button>
+    <button id="btnData" class="btn">▤ 查看数据</button>
+    <button id="btnRetry" class="btn">⇄ 再次验证</button>
+    <button id="btnHint" class="btn">提示</button>
+    <button id="btnStats" class="btn">统计分析</button>
+    <div class="spacer"></div>
+    <span class="note">注：半上调值部分教材记作 211，本实验采用 21。</span>
+  </footer>
+</div>
+
+<!-- 数据弹层 -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3 id="modalTitle">实验数据</h3>
+    <div class="sub" id="modalSub"></div>
+    <table id="modalTable"></table>
+    <div class="tip" id="modalTip"></div>
+    <div class="foot">
+      <button class="btn" id="modalClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 统计弹层 -->
+<div class="overlay" id="statsOverlay">
+  <div class="modal">
+    <h3>答案统计分析</h3>
+    <div class="sub">记录所有语料的提交结果，帮助发现薄弱环节。</div>
+    <div id="statsContent"></div>
+    <div class="foot">
+      <button class="btn small" id="btnClearStats">清空统计</button>
+      <button class="btn" id="statsClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   数据定义
+   ========================================================= */
+
+const BASE_VALUE = { 1: 55, 2: 35, 3: 214, 4: 51 };
+const TONE_NAME  = { 1: "阴平", 2: "阳平", 3: "上声", 4: "去声" };
+
+function tonePoints(v) {
+  switch (v) {
+    case 55:  return [5, 5];
+    case 35:  return [3, 5];
+    case 214: return [2, 1, 4];
+    case 51:  return [5, 1];
+    case 21:  return [2, 1];
+    default:  return [v, v];
+  }
+}
+
+/*
+  语料库
+  - correctStructure：三上连读组的正确切分
+  - groups：意群切分；组内优先处理，组间边界若仍是上声则继续连读
+*/
+const PHRASES = [
+  { id:"nihao",   chars:["你","好"], pinyin:["nǐ","hǎo"],     tones:[3,3], types:["normal","normal"] },
+  { id:"beijing", chars:["北","京"], pinyin:["běi","jīng"],   tones:[3,1], types:["normal","normal"] },
+  { id:"yuyan",   chars:["语","言"], pinyin:["yǔ","yán"],     tones:[3,2], types:["normal","normal"] },
+  { id:"wanhui",  chars:["晚","会"], pinyin:["wǎn","huì"],    tones:[3,4], types:["normal","normal"] },
+  {
+    id:"zhanlan", chars:["展","览","馆"], pinyin:["zhǎn","lǎn","guǎn"],
+    tones:[3,3,3], types:["normal","normal","normal"],
+    correctStructure:"2+1"
+  },
+  {
+    id:"zhilao", chars:["纸","老","虎"], pinyin:["zhǐ","lǎo","hǔ"],
+    tones:[3,3,3], types:["normal","normal","normal"],
+    correctStructure:"1+2"
+  },
+  { id:"yiyang",  chars:["一","样"], pinyin:["yī","yàng"],   tones:[1,4], types:["yi","normal"] },
+  { id:"yitian",  chars:["一","天"], pinyin:["yī","tiān"],   tones:[1,1], types:["yi","normal"] },
+  { id:"budui",   chars:["不","对"], pinyin:["bù","duì"],    tones:[4,4], types:["bu","normal"] },
+  { id:"buhao",   chars:["不","好"], pinyin:["bù","hǎo"],    tones:[4,3], types:["bu","normal"] },
+
+  /* ---------- 多音节语料 ---------- */
+  {
+    id:"zhaoli",
+    chars:["找","李","厂","长","买","雨","伞"],
+    pinyin:["zhǎo","lǐ","chǎng","zhǎng","mǎi","yǔ","sǎn"],
+    tones:[3,3,3,3,3,3,3],
+    types:["normal","normal","normal","normal","normal","normal","normal"],
+    groups:[[0],[1,2,3],[4],[5,6]],
+    correctStructure:"1+2",
+    note:"「李厂长」为 1＋2（单双格）结构：首字「李」变半上 21，「厂」变阳平 35；「长」本读 214，因后接「买」（上声）再变阳平 35。"
+  },
+  {
+    id:"laoli",
+    chars:["老","李","买","好","酒"],
+    pinyin:["lǎo","lǐ","mǎi","hǎo","jiǔ"],
+    tones:[3,3,3,3,3],
+    types:["normal","normal","normal","normal","normal"],
+    groups:[[0,1],[2],[3,4]],
+    note:"「老李」为双上连读，前字变阳平；「好酒」为双上连读，前字变阳平；「买」为单字组，读半上 21。"
+  },
+  {
+    id:"mailiang",
+    chars:["买","两","把","雨","伞"],
+    pinyin:["mǎi","liǎng","bǎ","yǔ","sǎn"],
+    tones:[3,3,3,3,3],
+    types:["normal","normal","normal","normal","normal"],
+    groups:[[0],[1,2],[3,4]],
+    note:"「两把」「雨伞」分别为双上连读；「买」为单字组，读半上 21。"
+  }
+];
+
+/* =========================================================
+   全局状态
+   ========================================================= */
+const state = {
+  phraseId: "nihao",
+  structure: null,
+  mode: "sandhi",
+  predictions: [],
+  submitted: false,
+  hintIndex: 0,
+  stats: {
+    totalSubmits: 0,
+    fullyCorrect: 0,
+    syllableStats: {},   // char -> { correct, wrong, total, predictions:{} }
+    mistakeLog: []       // { char, pred, actual, phraseId }
+  }
+};
+
+const CHART = { x0: 70, w: 660, yTop: 40, yBot: 330 };
+
+function yOf(level) {
+  return CHART.yBot - (level - 1) * (CHART.yBot - CHART.yTop) / 4;
+}
+
+function getPhrase() {
+  return PHRASES.find(p => p.id === state.phraseId);
+}
+
+/* =========================================================
+   核心算法：计算语流中的实际调值
+   ========================================================= */
+function computeActual(phrase, structureChoice) {
+  const n = phrase.tones.length;
+  const values = phrase.tones.map(t => BASE_VALUE[t]);
+  const rules = new Array(n).fill("保持本调");
+  let needsStructure = false;
+
+  /* ---- 1. “一”“不”的变调 ---- */
+  for (let i = 0; i < n; i++) {
+    const nextTone = i + 1 < n ? phrase.tones[i + 1] : null;
+    if (phrase.types[i] === "yi") {
+      if (nextTone === 4) { values[i] = 35; rules[i] = "“一”在去声前读阳平（35）"; }
+      else                { values[i] = 51; rules[i] = "“一”在非去声前读去声（51）"; }
+    } else if (phrase.types[i] === "bu") {
+      if (nextTone === 4) { values[i] = 35; rules[i] = "“不”在去声前读阳平（35）"; }
+      else                { values[i] = 51; rules[i] = "“不”在非去声前读去声（51）"; }
+    }
+  }
+
+  /* ---- 2. 连读分组 ---- */
+  const groups = phrase.groups || [phrase.chars.map((_, i) => i)];
+
+  /* ---- 3. 组内上声连读（长度 ≥ 2） ---- */
+  for (const group of groups) {
+    if (group.length < 2) continue;
+    const allThird = group.every(i =>
+      phrase.types[i] === "normal" && phrase.tones[i] === 3
+    );
+    if (!allThird) continue;
+
+    const len = group.length;
+
+    if (len === 2) {
+      values[group[0]] = 35;
+      rules[group[0]] = "上声＋上声：前字变阳平（35）";
+      rules[group[1]] = "上声＋上声：后字保持上声（214）";
+    } else if (len === 3) {
+      if (!structureChoice) {
+        needsStructure = true;
+        for (const i of group) rules[i] = "需先判断内部结构";
+        continue;
+      }
+      if (structureChoice === "1+2") {
+        values[group[0]] = 21; values[group[1]] = 35;
+        rules[group[0]] = "三上连读（1+2）：首字变半上（21）";
+        rules[group[1]] = "三上连读（1+2）：次字变阳平（35）";
+        rules[group[2]] = "末字保持上声（214）";
+      } else {
+        values[group[0]] = 35; values[group[1]] = 35;
+        rules[group[0]] = "三上连读（2+1）：前两字变阳平（35）";
+        rules[group[1]] = "三上连读（2+1）：前两字变阳平（35）";
+        rules[group[2]] = "末字保持上声（214）";
+      }
+    } else {
+      for (let k = 0; k < len - 1; k++) {
+        values[group[k]] = 35;
+        rules[group[k]] = "连续上声：前字变阳平（35）";
+      }
+      rules[group[len - 1]] = "末字保持上声（214）";
+    }
+  }
+
+  /* ---- 4. 单字组：上声后接非上声 → 半上；句末保持上声 ---- */
+  for (const group of groups) {
+    if (group.length !== 1) continue;
+    const idx = group[0];
+    if (phrase.types[idx] !== "normal" || phrase.tones[idx] !== 3) continue;
+
+    if (idx + 1 < n) {
+      values[idx] = 21;
+      rules[idx] = "上声在非上声前变半上（21）";
+    } else {
+      rules[idx] = "句末上声保持本调（214）";
+    }
+  }
+
+  /* ---- 5. 跨组边界：句中上声后接上声，前字变阳平 ---- */
+  for (let i = 0; i < n - 1; i++) {
+    if (phrase.types[i] !== "normal" || phrase.tones[i] !== 3) continue;
+    if (values[i] !== 214) continue;
+    if (phrase.types[i + 1] !== "normal" || phrase.tones[i + 1] !== 3) continue;
+
+    let sameGroup = false;
+    for (const g of groups) {
+      if (g.includes(i) && g.includes(i + 1)) { sameGroup = true; break; }
+    }
+    if (sameGroup) continue;
+
+    values[i] = 35;
+    rules[i] = "句中上声后接上声：前字变阳平（35）";
+  }
+
+  /* ---- 6. 兜底：上声在非上声前读半上(21)，句末保持(214)；只动仍为214的音节 ---- */
+  for (let i = 0; i < n; i++) {
+    if (phrase.types[i] !== "normal" || phrase.tones[i] !== 3) continue;
+    if (values[i] !== 214) continue;
+    const nxt3 = (i + 1 < n) && phrase.types[i + 1] === "normal" && phrase.tones[i + 1] === 3;
+    if (i + 1 < n && !nxt3) { values[i] = 21; rules[i] = "上声在非上声前变半上（21）"; }
+  }
+  return { values, rules, needsStructure };
+}
+
+/* =========================================================
+   渲染：语料按钮
+   ========================================================= */
+function renderPhraseList() {
+  const el = document.getElementById("phraseList");
+  el.innerHTML = PHRASES.map(p => {
+    const spanClass = p.chars.length >= 5 ? "span-2" : "";
+    return `
+      <button class="phrase-btn ${spanClass} ${p.id === state.phraseId ? "active" : ""}" data-id="${p.id}">
+        <span class="c">${p.chars.join("")}</span>
+        <span class="p">${p.pinyin.join(" ")}</span>
+      </button>
+    `;
+  }).join("");
+
+  el.querySelectorAll(".phrase-btn").forEach(btn => {
+    btn.addEventListener("click", () => selectPhrase(btn.dataset.id));
+  });
+}
+
+/* =========================================================
+   渲染：结构判断区
+   ========================================================= */
+function renderStructure() {
+  const p = getPhrase();
+  const box = document.getElementById("structureBox");
+  const groups = p.groups || [p.chars.map((_, i) => i)];
+
+  const needGroups = groups.filter(g =>
+    g.length === 3 &&
+    g.every(i => p.types[i] === "normal" && p.tones[i] === 3)
+  );
+
+  if (needGroups.length === 0) {
+    box.innerHTML = `<div class="struct-empty">
+      当前语料不涉及三上连读，无需判断结构。<br>
+      （换用「展览馆」「纸老虎」「找李厂长买雨伞」试试）
+    </div>`;
+    return;
+  }
+
+  const g = needGroups[0];
+  const groupChars = g.map(i => p.chars[i]).join("");
+
+  box.innerHTML = `
+    <div style="font-size:13px;color:#5E5647;margin-bottom:8px;line-height:1.5;">
+      请判断「${groupChars}」的内部结构：
+    </div>
+    <button class="struct-btn ${state.structure === "1+2" ? "active" : ""}" data-s="1+2">
+      A. 单音节 ＋ 双音节（1＋2）
+      <small>如：${p.chars[g[0]]} ＋ ${p.chars[g[1]]}${p.chars[g[2]]}</small>
+    </button>
+    <button class="struct-btn ${state.structure === "2+1" ? "active" : ""}" data-s="2+1">
+      B. 双音节 ＋ 单音节（2＋1）
+      <small>如：${p.chars[g[0]]}${p.chars[g[1]]} ＋ ${p.chars[g[2]]}</small>
+    </button>
+  `;
+
+  box.querySelectorAll(".struct-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.structure = btn.dataset.s;
+      state.submitted = false;
+      document.getElementById("feedback").innerHTML = "";
+      renderStructure();
+      renderAll();
+    });
+  });
+}
+
+/* =========================================================
+   渲染：音高曲线
+   ========================================================= */
+function polyline(points, xs, xe) {
+  const n = points.length;
+  let xsArr;
+  if (n === 2)      xsArr = [xs, xe];
+  else if (n === 3) xsArr = [xs, (xs + xe) / 2, xe];
+  else              xsArr = points.map((_, k) => xs + (xe - xs) * k / (n - 1));
+  return points
+    .map((p, k) => `${k === 0 ? "M" : "L"} ${xsArr[k].toFixed(1)} ${yOf(p).toFixed(1)}`)
+    .join(" ");
+}
+
+function renderChart(phrase, actualValues, hideActual) {
+  const svg = document.getElementById("chart");
+  const n = phrase.tones.length;
+  const { x0, w, yTop, yBot } = CHART;
+  const slot = w / n;
+  let s = "";
+
+  for (let lv = 5; lv >= 1; lv--) {
+    const y = yOf(lv);
+    s += `<line x1="${x0}" y1="${y}" x2="${x0 + w}" y2="${y}" stroke="#eef2f7" stroke-width="1.5"/>`;
+    s += `<text x="${x0 - 20}" y="${y + 5}" text-anchor="middle" font-size="13"
+            font-weight="600" fill="#5E5647">${lv}</text>`;
+  }
+  s += `<line x1="${x0}" y1="${yBot}" x2="${x0 + w}" y2="${yBot}" stroke="#e2e8f0" stroke-width="1.5"/>`;
+  s += `<line x1="${x0}" y1="${yTop}" x2="${x0}" y2="${yBot}" stroke="#e2e8f0" stroke-width="1.5"/>`;
+  s += `<text x="${x0 - 44}" y="${yTop + 4}" font-size="12" fill="#5E5647" font-weight="600">音高</text>`;
+
+  for (let i = 1; i < n; i++) {
+    const x = x0 + i * slot;
+    s += `<line x1="${x}" y1="${yTop}" x2="${x}" y2="${yBot}"
+            stroke="#eef2f7" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+  }
+
+  for (let i = 0; i < n; i++) {
+    const xs = x0 + i * slot + slot * 0.16;
+    const xe = x0 + (i + 1) * slot - slot * 0.16;
+    const pts = tonePoints(BASE_VALUE[phrase.tones[i]]);
+    s += `<path d="${polyline(pts, xs, xe)}" fill="none" stroke="#cbd5e1"
+            stroke-width="3.5" stroke-dasharray="8 7" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+
+  if (!hideActual) {
+    for (let i = 0; i < n; i++) {
+      const xs = x0 + i * slot + slot * 0.16;
+      const xe = x0 + (i + 1) * slot - slot * 0.16;
+      const pts = tonePoints(actualValues[i]);
+      const d = polyline(pts, xs, xe);
+
+      s += `<path d="${d}" fill="none" stroke="#2563eb" stroke-width="4.5"
+              stroke-linecap="round" stroke-linejoin="round"/>`;
+
+      const xArr = pts.length === 2 ? [xs, xe] : [xs, (xs + xe) / 2, xe];
+      pts.forEach((p, k) => {
+        const isEnd = (k === pts.length - 1);
+        s += `<circle cx="${xArr[k].toFixed(1)}" cy="${yOf(p).toFixed(1)}" r="${isEnd ? 5.5 : 4}"
+                fill="#fff" stroke="#2563eb" stroke-width="2.5"/>`;
+      });
+    }
+  } else {
+    s += `<text x="${x0 + w / 2}" y="${yBot + 30}" text-anchor="middle"
+            font-size="13" fill="#cbd5e1">单字模式：仅显示本调，切回「语流模式」观察实际读音</text>`;
+  }
+
+  const title = phrase.chars.join("　");
+  s += `<text x="${x0}" y="${yTop - 16}" font-size="15" font-weight="700" fill="#334155"
+          letter-spacing="1">${title}</text>`;
+
+  svg.innerHTML = s;
+}
+
+/* =========================================================
+   渲染：音节条
+   ========================================================= */
+function renderSyllableBar(phrase, actualValues, needsStructure, baseMode) {
+  const el = document.getElementById("chartFoot");
+  el.innerHTML = phrase.chars.map((c, i) => {
+    const base = BASE_VALUE[phrase.tones[i]];
+    if (baseMode) {
+      return `
+      <div class="syl">
+        <div class="syl-char">${c}</div>
+        <div class="syl-py">${phrase.pinyin[i]}</div>
+        <div class="syl-val"><span class="b">本调 ${base}</span></div>
+      </div>`;
+    }
+    const real = needsStructure ? "？" : actualValues[i];
+    return `
+      <div class="syl">
+        <div class="syl-char">${c}</div>
+        <div class="syl-py">${phrase.pinyin[i]}</div>
+        <div class="syl-val">
+          <span class="b">${base}</span>
+          <span class="arrow">→</span>
+          <span class="a">${real}</span>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+/* =========================================================
+   渲染：预测区
+   ========================================================= */
+function renderPredict(phrase) {
+  const el = document.getElementById("predictArea");
+  const OPTIONS = [55, 35, 214, 51, 21];
+
+  el.innerHTML = phrase.chars.map((c, i) => `
+    <div class="pred-item" id="pred-${i}">
+      <div>
+        <div class="name">${c}<em>${phrase.pinyin[i]}</em></div>
+        <div class="base">本调 ${BASE_VALUE[phrase.tones[i]]}</div>
+      </div>
+      <select data-idx="${i}">
+        <option value="">?</option>
+        ${OPTIONS.map(v => `<option value="${v}">${v}</option>`).join("")}
+      </select>
+    </div>
+  `).join("");
+
+  el.querySelectorAll("select").forEach(sel => {
+    sel.addEventListener("change", e => {
+      const idx = +e.target.dataset.idx;
+      state.predictions[idx] = e.target.value === "" ? null : +e.target.value;
+    });
+  });
+}
+
+/* =========================================================
+   主渲染
+   ========================================================= */
+function renderAll() {
+  const phrase = getPhrase();
+  const res = computeActual(phrase, phrase.correctStructure || state.structure);
+  const hideActual = (state.mode === "base") || res.needsStructure;
+
+  renderChart(phrase, res.values, hideActual);
+  renderSyllableBar(phrase, res.values, res.needsStructure, state.mode === "base");
+}
+
+/* =========================================================
+   选择语料
+   ========================================================= */
+function selectPhrase(id) {
+  state.phraseId = id;
+  state.structure = null;
+  state.submitted = false;
+  state.hintIndex = 0;
+
+  const phrase = getPhrase();
+  state.predictions = new Array(phrase.chars.length).fill(null);
+
+  document.getElementById("feedback").innerHTML = "";
+
+  renderPhraseList();
+  renderStructure();
+  renderPredict(phrase);
+  renderAll();
+}
+
+/* =========================================================
+   模式切换
+   ========================================================= */
+document.getElementById("modeSwitch").addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  state.mode = btn.dataset.mode;
+  document.querySelectorAll("#modeSwitch button").forEach(b => {
+    b.classList.toggle("active", b.dataset.mode === state.mode);
+  });
+  renderAll();
+});
+
+/* =========================================================
+   统计：记录一次提交
+   ========================================================= */
+function updateStats(phrase, res, allRight) {
+  const st = state.stats;
+  const _answered = phrase.chars.filter((c, i) => state.predictions[i] !== null && state.predictions[i] !== undefined).length;
+  if (_answered === 0) return;
+  st.totalSubmits++;
+  if (allRight) st.fullyCorrect++;
+
+  phrase.chars.forEach((c, i) => {
+    const pred = state.predictions[i];
+    if (pred === null || pred === undefined) return;
+
+    if (!st.syllableStats[c]) {
+      st.syllableStats[c] = { correct: 0, wrong: 0, total: 0, predictions: {} };
+    }
+    const ss = st.syllableStats[c];
+    ss.total++;
+    ss.predictions[pred] = (ss.predictions[pred] || 0) + 1;
+
+    if (pred === res.values[i]) {
+      ss.correct++;
+    } else {
+      ss.wrong++;
+      st.mistakeLog.push({
+        char: c,
+        pred: pred,
+        actual: res.values[i],
+        phraseId: phrase.id
+      });
+    }
+  });
+}
+
+/* =========================================================
+   提交判断
+   ========================================================= */
+function submit() {
+  const phrase = getPhrase();
+  const res = computeActual(phrase, phrase.correctStructure || state.structure);
+  const fb = document.getElementById("feedback");
+  fb.innerHTML = "";
+
+  if (res.needsStructure) {
+    fb.innerHTML = `<div class="fb warn">
+      这里有一个三个上声连读的片段，它怎么变调取决于内部结构。
+      请先在左侧「结构判断」中选择一种切分方式，再提交。
+    </div>`;
+    return;
+  }
+
+  let msgs = [];
+  let allRight = true;
+
+  // 结构判断校验
+  const groups = phrase.groups || [phrase.chars.map((_, i) => i)];
+  const needGroups = groups.filter(g =>
+    g.length === 3 &&
+    g.every(i => phrase.types[i] === "normal" && phrase.tones[i] === 3)
+  );
+  if (needGroups.length > 0 && phrase.correctStructure) {
+    const g = needGroups[0];
+    const groupChars = g.map(i => phrase.chars[i]).join("");
+    if (state.structure !== phrase.correctStructure) {
+      allRight = false;
+      const rightName = phrase.correctStructure === "2+1"
+        ? "双音节＋单音节（2＋1）"
+        : "单音节＋双音节（1＋2）";
+      msgs.push(`结构判断有误：「${groupChars}」应为 ${rightName} 结构。`);
+    } else {
+      msgs.push(`结构判断正确。`);
+    }
+  }
+
+  // 逐音节校验
+  let rightCount = 0;
+  let missingCount = 0;
+  phrase.chars.forEach((c, i) => {
+    const pred = state.predictions[i];
+    const item = document.getElementById(`pred-${i}`);
+    item.classList.remove("ok", "bad", "reveal");
+
+    if (pred === null || pred === undefined) {
+      allRight = false;
+      missingCount++;
+      item.classList.add("reveal");
+      msgs.push(`「${c}」还没有给出判断。`);
+      return;
+    }
+
+    if (pred === res.values[i]) {
+      rightCount++;
+      item.classList.add("ok");
+    } else {
+      allRight = false;
+      item.classList.add("bad");
+      msgs.push(`「${c}」：你判断为 <b>${pred}</b>，实际读作 <b>${res.values[i]}</b>。${res.rules[i]}。`);
+    }
+  });
+
+  // 更新统计
+  updateStats(phrase, res, allRight);
+  // ===== 小语同学平台对接：上报一次练习结果 =====
+  if(window.__toneReport){ try{
+    const kps=['变调'];
+    if((phrase.tones||[]).includes(3)) kps.push('上声变调');
+    if((phrase.types||[]).some(t=>t==='yi'||t==='bu')) kps.push('“一、不”变调');
+    const items=phrase.chars.map((c,i)=>({char:c,base:phrase.tones[i],pred:state.predictions[i],actual:res.values[i],rule:res.rules[i],ok:state.predictions[i]===res.values[i]}));
+    window.__toneReport({phraseId:phrase.id,phrase:phrase.chars.join(''),kps:kps,items:items,allRight:!!allRight,score:Math.round(items.filter(x=>x.ok).length/items.length*100),structure:state.structure||'',correctStructure:phrase.correctStructure||''});
+  }catch(e){ console.warn('tone report failed',e); } }
+
+  if (rightCount === phrase.chars.length && allRight) {
+    fb.innerHTML = `<div class="fb good">
+      全部正确！<br>
+      ${phrase.chars.map((c, i) => `「${c}」${BASE_VALUE[phrase.tones[i]]} → <b>${res.values[i]}</b>（${res.rules[i]}）`).join("<br>")}
+      <br><br>继续点击「再次验证」，换一组语料巩固规则。
+    </div>`;
+  } else {
+    fb.innerHTML = `
+      <div class="fb bad">
+        <b>还有 ${phrase.chars.length - rightCount - missingCount} 处判断与音高曲线不符${missingCount ? `，${missingCount} 处未作判断` : ""}。</b><br>
+        ${msgs.join("<br>")}
+      </div>
+      <div class="fb info">
+        建议：点击「查看数据」对照调值表，或切到「语流模式」重新观察彩色曲线，
+        然后修改判断、再次提交。
+      </div>`;
+  }
+
+  state.submitted = true;
+  renderAll();
+}
+
+/* =========================================================
+   查看数据
+   ========================================================= */
+function showData() {
+  const phrase = getPhrase();
+  const res = computeActual(phrase, phrase.correctStructure || state.structure);
+
+  document.getElementById("modalTitle").textContent =
+    `实验数据 · ${phrase.chars.join("")}（${phrase.pinyin.join(" ")}）`;
+
+  document.getElementById("modalSub").textContent =
+    res.needsStructure
+      ? "尚未完成结构判断，实际调值暂不可确定。请先在左侧选择结构。"
+      : "下表列出每个音节的本调与语流中的实际调值，以及触发变调的规则。";
+
+  const rows = phrase.chars.map((c, i) => {
+    const base = BASE_VALUE[phrase.tones[i]];
+    const real = res.needsStructure ? "—" : res.values[i];
+    return `<tr>
+      <td>${i + 1}</td>
+      <td style="font-weight:700;letter-spacing:1px">${c}</td>
+      <td>${phrase.pinyin[i]}</td>
+      <td>${TONE_NAME[phrase.tones[i]]}（${base}）</td>
+      <td><b>${real}</b></td>
+      <td style="color:#5E5647;font-size:12px">${res.rules[i]}</td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("modalTable").innerHTML = `
+    <thead>
+      <tr>
+        <th style="width:40px">#</th>
+        <th style="width:60px">音节</th>
+        <th style="width:90px">拼音</th>
+        <th style="width:130px">本调</th>
+        <th style="width:90px">实际调值</th>
+        <th>变调说明</th>
+      </tr>
+    </thead>
+    <tbody>${rows}</tbody>
+  `;
+
+  let tip = `规则提示：<br>
+     ① 上声＋上声 → 前字变阳平（35）；上声＋非上声 → 前字变半上（21）。<br>
+     ② 三个上声连读，先判断结构：1＋2 → 前两字变阳平；2＋1 → 首字半上、次字阳平、末字上声。<br>
+     ③ “一”“不”的变调看后面音节的声调：在去声前读阳平（35），在非去声前读去声（51）。<br>
+     ④ 多音节语料按意群切分成若干连读组，组内应用上述规则；跨组边界处若仍是上声＋上声，前字继续变阳平（35）。<br>
+     注：半上（上声在非上声前）调值部分教材记作 211，本实验采用 21。`;
+  if (phrase.note) {
+    tip += `<br><span style="color:#f59e0b">※ ${phrase.note}</span>`;
+  }
+  document.getElementById("modalTip").innerHTML = tip;
+
+  document.getElementById("overlay").classList.add("show");
+}
+
+/* =========================================================
+   统计弹窗
+   ========================================================= */
+function showStats() {
+  const st = state.stats;
+  const content = document.getElementById("statsContent");
+
+  if (st.totalSubmits === 0) {
+    content.innerHTML = `<div class="empty-stats">
+      还没有提交记录。<br>
+      先做几道题，再回来看看统计吧。
+    </div>`;
+    document.getElementById("statsOverlay").classList.add("show");
+    return;
+  }
+
+  const accuracy = Math.round((st.fullyCorrect / st.totalSubmits) * 100);
+
+  // 各音节统计
+  const syllableRows = Object.keys(st.syllableStats).map(char => {
+    const s = st.syllableStats[char];
+    const rate = s.total > 0 ? Math.round((s.correct / s.total) * 100) : 0;
+    let barCls = "good";
+    if (rate < 60) barCls = "bad";
+    else if (rate < 85) barCls = "mid";
+    return { char, ...s, rate, barCls };
+  }).sort((a, b) => a.rate - b.rate);
+
+  // 常见错误
+  const mistakeMap = {};
+  st.mistakeLog.forEach(m => {
+    const key = `${m.char}|${m.pred}|${m.actual}`;
+    if (!mistakeMap[key]) {
+      mistakeMap[key] = { char: m.char, pred: m.pred, actual: m.actual, count: 0 };
+    }
+    mistakeMap[key].count++;
+  });
+  const topMistakes = Object.values(mistakeMap)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 8);
+
+  let html = `
+    <div class="stat-cards">
+      <div class="stat-card">
+        <div class="label">总提交次数</div>
+        <div class="value blue">${st.totalSubmits}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">完全正确次数</div>
+        <div class="value green">${st.fullyCorrect}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">整体正确率</div>
+        <div class="value ${accuracy >= 85 ? 'green' : accuracy >= 60 ? 'blue' : 'red'}">${accuracy}%</div>
+      </div>
+    </div>
+  `;
+
+  // 各音节正确率
+  html += `<h3 style="font-size:15px;margin-bottom:10px;">各音节正确率</h3>`;
+  html += `<table style="margin-bottom:22px;"><thead><tr>
+    <th style="width:70px">音节</th>
+    <th style="width:80px">正确</th>
+    <th style="width:80px">错误</th>
+    <th style="width:80px">总计</th>
+    <th>正确率</th>
+  </tr></thead><tbody>`;
+  syllableRows.forEach(r => {
+    html += `<tr>
+      <td style="font-weight:700;font-size:15px;letter-spacing:1px;">${r.char}</td>
+      <td style="color:#10b981;font-weight:700;">${r.correct}</td>
+      <td style="color:#ef4444;font-weight:700;">${r.wrong}</td>
+      <td>${r.total}</td>
+      <td>
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill ${r.barCls}" style="width:${r.rate}%"></div></div>
+          <span class="bar-text">${r.rate}%</span>
+        </div>
+      </td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+
+  // 常见错误
+  if (topMistakes.length > 0) {
+    html += `<h3 style="font-size:15px;margin-bottom:10px;">常见错误（Top ${topMistakes.length}）</h3>`;
+    html += `<table><thead><tr>
+      <th style="width:70px">音节</th>
+      <th style="width:110px">你的判断</th>
+      <th style="width:110px">实际调值</th>
+      <th style="width:80px">出现次数</th>
+      <th>说明</th>
+    </tr></thead><tbody>`;
+    topMistakes.forEach(m => {
+      let hint = "";
+      if (m.actual === 21) hint = "上声在非上声前应变半上（21）";
+      else if (m.actual === 35) hint = "上声在另一上声前应变阳平（35）";
+      else if (m.actual === 214) hint = "句末或特定结构末字保持上声（214）";
+      html += `<tr>
+        <td style="font-weight:700;font-size:15px;letter-spacing:1px;">${m.char}</td>
+        <td style="color:#ef4444;font-weight:700;">${m.pred}</td>
+        <td style="color:#2563eb;font-weight:700;">${m.actual}</td>
+        <td>${m.count}</td>
+        <td style="color:#5E5647;font-size:12px;">${hint}</td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+  } else {
+    html += `<div class="fb good" style="margin-top:4px;">目前还没有错误记录，继续保持！</div>`;
+  }
+
+  content.innerHTML = html;
+  document.getElementById("statsOverlay").classList.add("show");
+}
+
+/* =========================================================
+   事件绑定
+   ========================================================= */
+document.getElementById("modalClose").addEventListener("click", () => {
+  document.getElementById("overlay").classList.remove("show");
+});
+document.getElementById("overlay").addEventListener("click", e => {
+  if (e.target.id === "overlay") e.currentTarget.classList.remove("show");
+});
+
+document.getElementById("statsClose").addEventListener("click", () => {
+  document.getElementById("statsOverlay").classList.remove("show");
+});
+document.getElementById("statsOverlay").addEventListener("click", e => {
+  if (e.target.id === "statsOverlay") e.currentTarget.classList.remove("show");
+});
+
+document.getElementById("btnClearStats").addEventListener("click", () => {
+  if (!confirm("确定要清空所有统计数据吗？此操作不可恢复。")) return;
+  state.stats = {
+    totalSubmits: 0,
+    fullyCorrect: 0,
+    syllableStats: {},
+    mistakeLog: []
+  };
+  showStats();
+});
+
+document.getElementById("btnReset").addEventListener("click", () => {
+  selectPhrase(state.phraseId);
+});
+
+document.getElementById("btnRetry").addEventListener("click", () => {
+  const others = PHRASES.filter(p => p.id !== state.phraseId);
+  const next = others[Math.floor(Math.random() * others.length)];
+  selectPhrase(next.id);
+  const fb = document.getElementById("feedback");
+  fb.innerHTML = `<div class="fb info">
+    已切换语料「${next.chars.join("")}」。<br>
+    先观察音高曲线，再给出你的判断。
+  </div>`;
+});
+
+const HINTS = [
+  "观察灰色虚线（本调）和蓝色实线（实际读音）在哪里分开——变调只发生在特定的相邻音节之间。",
+  "两个上声连读时，前一个上声的走势从“降—升”变成了“升”，这是阳平（35）的走势。",
+  "三个上声连读时，先看词的内部切分：是“单＋双”还是“双＋单”？切分不同，变调位置就不同。",
+  "“一”和“不”的变调跟它们后面那个音节的本调有关：后面是去声，自己就读阳平。",
+  "上声出现在非上声前面时，后半段的“升”消失了，只剩下低降的部分——这就是半上（21）。",
+  "多音节语料先按意群切分，组内应用上声连读规则；组间边界处若仍是上声＋上声，前字也要继续变阳平。"
+];
+
+document.getElementById("btnHint").addEventListener("click", () => {
+  const fb = document.getElementById("feedback");
+  fb.innerHTML = `<div class="fb warn">${HINTS[state.hintIndex % HINTS.length]}</div>`;
+  state.hintIndex++;
+});
+
+document.getElementById("btnData").addEventListener("click", showData);
+document.getElementById("btnStats").addEventListener("click", showStats);
+document.getElementById("btnSubmit").addEventListener("click", submit);
+
+/* =========================================================
+   启动
+   ========================================================= */
+(function init() {
+  renderPhraseList();
+  renderStructure();
+  const phrase = getPhrase();
+  state.predictions = new Array(phrase.chars.length).fill(null);
+  renderPredict(phrase);
+  renderAll();
+})();
+</script>
+
+<!-- ===== 小语同学平台桥接：上报练习数据、接收身份 ===== -->
+<script>
+(function(){
+  window.__toneReport=function(d){
+    if(window.parent===window) return;
+    try{ window.parent.postMessage({__from:'tone-game',type:'attempt',data:d},'*'); }catch(e){}
+  };
+  window.addEventListener('message',function(e){
+    if(!e.data||e.data.__from!=='xiaoyu') return;
+    var name=e.data.name||'同学';
+    var sub=document.querySelector('.brand .sub');
+    if(sub) sub.textContent='课堂练习 · 当前身份：'+name+' · 成绩自动同步到小语同学学习画像';
+  });
+})();
+</script>
+</body>
+</html>

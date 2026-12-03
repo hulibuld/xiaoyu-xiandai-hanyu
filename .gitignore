@@ -1,0 +1,5 @@
+.taste-skill/
+qa_card.html
+dist/
+*.bak-*
+.DS_Store
