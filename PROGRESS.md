@@ -42,6 +42,8 @@
 
 - 第 13 轮（2026-12-03）：修变调实验室主题「相反」（iframe 不重读 localStorage，改为 postMessage + load 补推 + 图表配色令牌化）；移动端适配（tab 换行、聊天弹性高度+空态卡、变调/图谱单列堆叠、底栏换行、390/320 无横向溢出）；四页 390/768 均 0 FAIL。
 
+- 第 14 轮（2026-12-03）：我的页可填 API Key（OpenAI / Anthropic 双标准，localStorage 持久化，Anthropic 走 /v1/messages 流式）；新增常驻页脚（GitHub / 爱发电 / 抖音）；修聊天页不能滚动（min-height:0 + 100dvh + 安全区）；四页 390/768/1440 均 0 FAIL。
+
 ## 仍可做
 - 视觉终审（需人/多模态模型看截图 .taste-skill/app11）。
 - 若给真实真题库，可替换/补充自动衍生题。

@@ -51,3 +51,9 @@ page.html 主站 · tone-game.html 变调实验室 · kg-mindmap-viewer.html 知
 - 移动端：新增 responsive-css（≤820 / ≤420）。tab 改换行（原横向滚动会切字贴边）；聊天页改弹性高度，替掉 calc(100vh-190px)；聊天加空态卡（四件事 + 标志水印），提问后自动收起；设置分段、卡片、表格、选项、输入框全部单列化。
 - 变调实验室：≤900 单列堆叠、底栏按钮换行、表格横向滚动、workspace 用 minmax(0,1fr) 防止 min-content 把布局撑到 631px（原来手机会整页缩小）。kg 图谱页：header/toolbar 换行、main 纵向堆叠、aside 100% 高 44vh、图例内收；分段控件选中态改浅字提高对比。
 - 验收（design-taste app 模式，390/768 两档）：page / mePage / tone-game / kg 均 0 FAIL；手机 390/320 实测三页 docOX=0（无横向溢出），聊天输入框 bottom 820 ≤ 844 可见。
+
+## 十、AI 接口设置 / 页脚 / 聊天滚动（2026-12-03 第四轮）
+- 「我的 → 设置 → 学伴 · AI 接口」：可选 OpenAI 标准（/chat/completions）或 Anthropic 标准（/v1/messages），填接口地址、API Key、模型名，保存即生效；配置只写 localStorage（键 xiaoyu_ai_config），刷新后自动载入；「清除」回落到站内知识库。
+- Anthropic 分支：POST {base}/v1/messages，头带 x-api-key / anthropic-version / anthropic-dangerous-direct-browser-access，流式读 content_block_delta；非流式 JSON 也能解析；报错取 error.message。
+- 页脚（常驻，不随页面滚动消失，别删）：© 2026 小语同学 + GitHub @hulibuld（github.com/hulibuld）+ 爱发电 @hulibuld（afdian.com/a/hulibuld）+ 抖音 @hulibuld。主站放在 #appView 末尾的 flex 子元素；变调实验室 .app 网格末行；图谱页 #app 末尾。爱发电链接按同名拼的，账号不同只改这一处。
+- 聊天页滚动修复：.chat 补 min-height:0（父容器裁切时才滚得动）；body 用 100dvh（iOS 地址栏）；qbar 加安全区内边距。实测 390×844 输入框 bottom 762 ≤ 844，消息区 scrollHeight 2100 > client 438 且可滚。

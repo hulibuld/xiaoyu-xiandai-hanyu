@@ -311,6 +311,24 @@ html[data-theme="dark"] .chip:hover,html[data-theme="dark"] .opt:hover{border-co
   .kpg-n{display:none}
 }
 </style>
+<style id="ai-foot-css">
+.ai-form{display:flex;flex-direction:column;gap:9px;margin-top:10px;max-width:640px}
+.ai-row{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;align-items:center;font-size:12.5px;color:var(--muted)}
+.ai-row>span{white-space:nowrap}
+.ai-row input,.ai-row select{width:100%;min-width:0;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:3px;padding:8px 10px;font-size:13px;font-family:inherit}
+.ai-row input:focus,.ai-row select:focus{outline:none;border-color:var(--seal)}
+.ai-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.ai-note{font-size:11.5px;color:var(--muted)}
+.ai-hint{font-size:11.5px;color:var(--muted);line-height:1.7;border-left:2px solid var(--line);padding-left:8px}
+/* 页脚：常驻在应用底部，不随页面滚动消失；不要删 */
+.site-foot{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center;padding:7px 14px;border-top:1px solid var(--line);background:var(--panel);font-size:11.5px;color:var(--muted);flex:none;line-height:1.6}
+.site-foot a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--line)}
+.site-foot a:hover{color:var(--seal);border-bottom-color:var(--seal)}
+.msgs{min-height:0}
+.qbar{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+@media (max-width:520px){ .ai-row{grid-template-columns:1fr;gap:4px} }
+@supports (height:100dvh){ body{height:100dvh} }
+</style>
 </head>
 <body>
 
@@ -476,12 +494,34 @@ html[data-theme="dark"] .chip:hover,html[data-theme="dark"] .opt:hover{border-co
           <button class="btn-sm" type="button" id="meImport">导入学习数据</button>
           <span style="font-size:11.5px;color:var(--muted)">数据只存在本机浏览器，清缓存或换设备前先导出。</span>
         </div>
-        <div class="me-sec">学伴</div>
-        <div class="sub" id="meAiState">正在检查 AI 接口…</div>
+        <div class="me-sec">学伴 · AI 接口</div>
+        <div class="ai-form">
+          <label class="ai-row"><span>服务商</span>
+            <select id="aiProvider">
+              <option value="openai">OpenAI 标准（/chat/completions）</option>
+              <option value="anthropic">Anthropic 标准（/v1/messages）</option>
+            </select>
+          </label>
+          <label class="ai-row"><span>接口地址</span><input id="aiBase" type="url" placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false"></label>
+          <label class="ai-row"><span>API Key</span><input id="aiKey" type="password" placeholder="粘贴你的 Key" autocomplete="off" spellcheck="false"></label>
+          <label class="ai-row"><span>模型名</span><input id="aiModel" placeholder="gpt-4o-mini / claude-sonnet-4-5" autocomplete="off" spellcheck="false"></label>
+          <div class="ai-actions">
+            <button class="btn-sm" type="button" id="aiSave">保存并启用</button>
+            <button class="btn-sm" type="button" id="aiClear">清除</button>
+            <span class="ai-note" id="meAiState">正在检查…</span>
+          </div>
+          <div class="ai-hint">Key 只存在这台电脑的浏览器里（localStorage），不会上传到任何服务器。留空则学伴用站内知识库作答。若浏览器直连第三方被跨域拦住，填一个允许跨域的中转地址即可。</div>
+        </div>
       </div>
     </div>
   </div>
 
+  <footer class="site-foot">
+    <span>© 2026 小语同学 · 现代汉语学习站</span>
+    <a href="https://github.com/hulibuld" target="_blank" rel="noopener">GitHub @hulibuld</a>
+    <a href="https://afdian.com/a/hulibuld" target="_blank" rel="noopener">爱发电 @hulibuld</a>
+    <span>抖音 @hulibuld</span>
+  </footer>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -499,6 +539,16 @@ html[data-theme="dark"] .chip:hover,html[data-theme="dark"] .opt:hover{border-co
     systemPrompt: "你是「小语同学」，现代汉语 / 语言学概论 / 对外汉语教学概论三门课的学习学伴。回答简洁、耐心、条理清晰，鼓励为主，结合课本例句。回答不确定时如实说明。"
   };
   /* ▲▲▲ 只改上面这一段即可 ▲▲▲ */
+  /* 「我的 → 设置」里保存的配置优先于上面的默认值（只存在本机） */
+  try{
+    var _saved=JSON.parse(localStorage.getItem('xiaoyu_ai_config')||'null');
+    if(_saved&&_saved.baseUrl){
+      window.AI_CONFIG.provider=_saved.provider||'openai';
+      window.AI_CONFIG.baseUrl=_saved.baseUrl||'';
+      window.AI_CONFIG.apiKey=_saved.apiKey||'';
+      window.AI_CONFIG.model=_saved.model||'';
+    }
+  }catch(e){}
 
   var TABLES = ['user_identities','learning_profiles','quiz_attempts','activity_logs','chat_logs','anonymous_signals','teacher_notes'];
   var LSKEY = 'xiaoyu_local_db_v1';
@@ -546,9 +596,61 @@ html[data-theme="dark"] .chip:hover,html[data-theme="dark"] .opt:hover{border-co
     if(!hasSys && cfg.systemPrompt){ msgs.unshift({role:'system',content:cfg.systemPrompt}); }
     return msgs;
   }
+  async function* anthropicChat(cfg,msgs,opts){
+    var _u=cfg.baseUrl.replace(/\/+$/,'');
+    var url=/\/v1\/messages$/.test(_u) ? _u : (/\/v1$/.test(_u) ? _u+'/messages' : _u+'/v1/messages');
+    var sys=[], arr=[];
+    for(var i=0;i<msgs.length;i++){
+      if(msgs[i].role==='system') sys.push(msgs[i].content);
+      else arr.push({role:(msgs[i].role==='assistant'?'assistant':'user'),content:String(msgs[i].content==null?'':msgs[i].content)});
+    }
+    var body={model:cfg.model,max_tokens:(opts&&opts.max_tokens)||2048,stream:true,messages:arr};
+    if(sys.length) body.system=sys.join('\n\n');
+    if(opts&&opts.temperature!=null) body.temperature=opts.temperature;
+    var resp=await fetch(url,{method:'POST',signal:opts&&opts.signal,headers:{
+      'Content-Type':'application/json',
+      'x-api-key':cfg.apiKey||'',
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'
+    },body:JSON.stringify(body)});
+    if(!resp.ok || !resp.body){
+      var t=''; try{ t=await resp.text(); }catch(e){}
+      var j=null; try{ j=JSON.parse(t); }catch(e){}
+      var m=(j&&j.error&&j.error.message)||t||'';
+      throw new Error('Anthropic 接口返回 HTTP '+resp.status+(m?('：'+String(m).slice(0,200)):''));
+    }
+    var ct=''; try{ ct=(resp.headers.get('content-type')||'').toLowerCase(); }catch(e){}
+    if(ct.indexOf('text/event-stream')===-1){
+      var txt=''; try{ txt=await resp.text(); }catch(e){}
+      var jj=null; try{ jj=JSON.parse(txt); }catch(e){}
+      var c2='';
+      if(jj&&jj.content){ for(var k=0;k<jj.content.length;k++){ if(jj.content[k]&&jj.content[k].type==='text') c2+=jj.content[k].text; } }
+      if(c2){ yield {choices:[{delta:{content:c2}}]}; return; }
+      throw new Error('Anthropic 返回了无法解析的内容');
+    }
+    var reader=resp.body.getReader(); var dec=new TextDecoder(); var buf='';
+    while(true){
+      var r=await reader.read(); if(r.done) break; buf+=dec.decode(r.value,{stream:true});
+      var lines=buf.split('\n'); buf=lines.pop();
+      for(var i2=0;i2<lines.length;i2++){
+        var ln=lines[i2].trim();
+        if(ln.indexOf('data:')!==0) continue;
+        var d=ln.slice(5).trim();
+        if(d==='[DONE]') return;
+        try{
+          var ev=JSON.parse(d);
+          if(ev&&ev.type==='content_block_delta'&&ev.delta&&ev.delta.text!=null){ yield {choices:[{delta:{content:ev.delta.text}}]}; }
+          else if(ev&&ev.type==='error'&&ev.error){ throw new Error('Anthropic 流错误：'+(ev.error.message||'')); }
+        }catch(e){ if(e&&e.message&&e.message.indexOf('Anthropic 流错误')===0) throw e; }
+      }
+    }
+  }
+
   async function* createChat(opts){
     var cfg=window.AI_CONFIG||{};
-    if(!cfg.baseUrl){ throw new Error('尚未配置 AI 接口：请在 page.html 顶部 AI_CONFIG 填写 baseUrl'); }
+    var provider=(cfg.provider||'openai').toLowerCase();
+    if(provider==='anthropic'){ yield* anthropicChat(cfg,makeMessages(opts),opts); return; }
+    if(!cfg.baseUrl){ throw new Error('尚未配置 AI 接口：到「我的 → 设置 → 学伴 AI 接口」填接口地址与 Key'); }
     if(!cfg.apiKey){ throw new Error('未填写 apiKey：请在 AI_CONFIG 填 apiKey（401 多为密钥缺失/错误）'); }
     if(!cfg.model){ throw new Error('未填写 model：请在 AI_CONFIG 填模型名（如 deepseek-chat）'); }
     var _u=cfg.baseUrl.replace(/\/+$/,'');
@@ -908,7 +1010,7 @@ function localReply(bub,q,hits,note){
   const s=document.createElement('div'); s.className='src';
   s.textContent='依据：本地知识库 · '+list.slice(0,3).map(function(k){return k.id+' '+k.name;}).join('；');
   bub.appendChild(s);
-  $('chatStatus').textContent='本地知识库作答（未调用 API）';
+  $('chatStatus').textContent=note?('接口不可用，已回落本地知识库'):'本地知识库作答（未调用 API）';
   chatHistory.push({role:'user',content:q});
   chatHistory.push({role:'assistant',content:bub.textContent});
   logActivity('chat','local-answer',{q:String(q).slice(0,50),hit:top.id});
@@ -1472,6 +1574,54 @@ boot();
 
   g.CardNav={build:build, hide:hide, show:show};
 })(window);
+</script>
+<script id="ai-settings-js">
+(function(){
+  'use strict';
+  var AIK='xiaoyu_ai_config';
+  var $=function(id){ return document.getElementById(id); };
+  var DEF={openai:{base:'https://api.openai.com/v1',model:'gpt-4o-mini'},anthropic:{base:'https://api.anthropic.com',model:'claude-sonnet-4-5'}};
+  function read(){ try{ return JSON.parse(localStorage.getItem(AIK)||'null'); }catch(e){ return null; } }
+  function state(){
+    var c=window.AI_CONFIG||{}, s=$('meAiState'); if(!s) return;
+    if(c.baseUrl){ s.textContent='已启用：'+(c.provider==='anthropic'?'Anthropic':'OpenAI')+' 标准 · '+(c.model||'未填模型'); s.style.color='var(--ok)'; }
+    else { s.textContent='未配置：学伴用站内知识库作答'; s.style.color=''; }
+  }
+  function fill(){
+    if(!$('aiProvider')) return;
+    var c=read()||{};
+    $('aiProvider').value=c.provider||'openai';
+    $('aiBase').value=c.baseUrl||''; $('aiKey').value=c.apiKey||''; $('aiModel').value=c.model||'';
+    state();
+  }
+  function save(){
+    var provider=$('aiProvider').value==='anthropic'?'anthropic':'openai';
+    var base=($('aiBase').value||'').trim(), key=($('aiKey').value||'').trim(), model=($('aiModel').value||'').trim();
+    if(!/^https?:\/\//i.test(base)){ alert('接口地址要以 http:// 或 https:// 开头'); return; }
+    if(!key){ alert('请填写 API Key'); return; }
+    if(!model){ alert('请填写模型名'); return; }
+    var c={provider:provider,baseUrl:base,apiKey:key,model:model};
+    try{ localStorage.setItem(AIK,JSON.stringify(c)); }catch(e){ alert('本机存储写入失败：'+e.message); return; }
+    window.AI_CONFIG=Object.assign({},window.AI_CONFIG,c);
+    try{ MODEL={id:model}; }catch(e){}
+    state(); if(typeof toast==='function') toast('已保存并启用：'+(provider==='anthropic'?'Anthropic':'OpenAI')+' 标准');
+  }
+  function clearAll(){
+    try{ localStorage.removeItem(AIK); }catch(e){}
+    window.AI_CONFIG=Object.assign({},window.AI_CONFIG,{provider:'openai',baseUrl:'',apiKey:'',model:''});
+    try{ MODEL=null; }catch(e){}
+    if($('aiKey')) $('aiKey').value=''; if($('aiBase')) $('aiBase').value=''; if($('aiModel')) $('aiModel').value='';
+    state(); if(typeof toast==='function') toast('已清除，学伴回到站内知识库');
+  }
+  fill();
+  if($('aiSave')) $('aiSave').addEventListener('click',save);
+  if($('aiClear')) $('aiClear').addEventListener('click',clearAll);
+  if($('aiProvider')) $('aiProvider').addEventListener('change',function(){
+    var d=DEF[this.value]||DEF.openai;
+    if(!$('aiBase').value) $('aiBase').value=d.base;
+    if(!$('aiModel').value) $('aiModel').value=d.model;
+  });
+})();
 </script>
 </body>
 </html>

@@ -21,7 +21,7 @@
   .app {
     height: 100vh;
     display: grid;
-    grid-template-rows: 58px minmax(0, 1fr) 60px;
+    grid-template-rows: 58px minmax(0, 1fr) 60px auto;
     gap: 12px;
     padding: 12px;
     max-width: 1780px;
@@ -295,7 +295,7 @@ html[data-theme="dark"] .fb.bad{color:#E9A196 !important}
 html[data-theme="dark"] .panel::-webkit-scrollbar-thumb{background:rgba(237,229,214,.22)}
 @media (max-width:900px){
   body{overflow:auto}
-  .app{height:auto;min-height:100vh;padding:10px;gap:10px;grid-template-rows:auto auto auto}
+  .app{height:auto;min-height:100vh;padding:10px;gap:10px;grid-template-rows:auto auto auto auto}
   .topbar{flex-wrap:wrap;gap:8px;padding:10px 12px;border-radius:6px}
   .brand{flex-wrap:wrap;gap:4px 10px}
   .brand h1{font-size:16px}
@@ -324,6 +324,11 @@ html[data-theme="dark"] .panel::-webkit-scrollbar-thumb{background:rgba(237,229,
   .brand .sub{display:none}
   .topbar .hint{font-size:11.5px}
 }
+html[data-theme="dark"] .site-foot{background:var(--panel)}
+.site-foot{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center;padding:7px 14px;border-top:1px solid var(--line);background:var(--panel);font-size:11.5px;color:var(--muted);flex:none;line-height:1.6;border-radius:0 0 4px 4px}
+.site-foot a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--line)}
+.site-foot a:hover{color:var(--seal);border-bottom-color:var(--seal)}
+@supports (height:100dvh){ .app{height:100dvh} }
 </style>
 </head>
 <body>
@@ -388,6 +393,12 @@ html[data-theme="dark"] .panel::-webkit-scrollbar-thumb{background:rgba(237,229,
     <button id="btnStats" class="btn">统计分析</button>
     <div class="spacer"></div>
     <span class="note">注：半上调值部分教材记作 211，本实验采用 21。</span>
+  </footer>
+  <footer class="site-foot">
+    <span>© 2026 小语同学 · 现代汉语学习站</span>
+    <a href="https://github.com/hulibuld" target="_blank" rel="noopener">GitHub @hulibuld</a>
+    <a href="https://afdian.com/a/hulibuld" target="_blank" rel="noopener">爱发电 @hulibuld</a>
+    <span>抖音 @hulibuld</span>
   </footer>
 </div>
 
