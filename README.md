@@ -6,7 +6,7 @@
 1) 直接双击 `page.html` 用浏览器打开；
 2) 推荐：运行 `./serve.sh`，浏览器打开 http://localhost:8000
 3) 打开 https://xiaoyu-hanyu.pages.dev/ （外部站）
-   （起了本地服务后，AI 接口调用不受 file:// 的跨域限制，更稳）
+   
 
 ## 接入你自己的 AI（重要）
 用文本编辑器打开 `page.html`，**最上面第一个 `<script>` 里**有一段：
