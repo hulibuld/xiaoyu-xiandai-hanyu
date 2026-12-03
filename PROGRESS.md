@@ -34,6 +34,10 @@
 - 实测：33 条 rail 高 226px 在视口内；点 3/10/20/28 落点 gap 全为 14px；搜索「语素」重建为 4 节 9 卡；切 tab 自动显隐。
 - design-taste app 模式 0 FAIL / 5 WARN。实现说明见 docs-侧边章节导航实现说明.md。
 
+## 发布（2026-12-03）
+- 源码推到 GitHub 公开仓库 hulibuld/xiaoyu-xiandai-hanyu（SSH 推送，12 个文件）。
+- 站点部署到 Cloudflare Pages：项目 xiaoyu-hanyu，线上 https://xiaoyu-hanyu.pages.dev/ ；三份页面均 200，线上实测 33 节 / 33 条导航 / 322 卡。
+
 ## 仍可做
 - 视觉终审（需人/多模态模型看截图 .taste-skill/app11）。
 - 若给真实真题库，可替换/补充自动衍生题。

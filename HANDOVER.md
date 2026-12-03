@@ -2,6 +2,11 @@
 
 > 原站：Workbuddy 一句话 3 小时生成。本目录 = 修复+改版后的可运行版本。
 
+## 〇、线上地址（2026-12-03 发布）
+- 线上站：https://xiaoyu-hanyu.pages.dev/（Cloudflare Pages 项目 xiaoyu-hanyu，分支 main）
+- 源码：https://github.com/hulibuld/xiaoyu-xiandai-hanyu（公开，分支 main）
+- 重新发布：先 `bash build-dist.sh` 生成 dist/，再 `wrangler pages deploy dist --project-name xiaoyu-hanyu --branch main`
+
 ## 一、怎么运行
 1. 双击 page.html 用 Chrome/Edge 打开；推荐 ./serve.sh 后访问 http://localhost:8000。
 2. 接 AI：编辑 page.html 顶部 window.AI_CONFIG 填 baseUrl / apiKey / model（OpenAI 兼容）。
